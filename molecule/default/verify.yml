@@ -1,0 +1,202 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/default/verify.yml
+
+- name: Verify
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api_crt }}"
+  tasks:
+    - name: verify | Read services
+      community.routeros.api_info:
+        path: ip service
+        hide_defaults: false
+      register: __molecule_services_result
+
+    # * reverse-proxy is on in a new RouterOS, its port stays closed as long as it has no rule
+    - name: verify | Check only api-ssl, ssh and winbox are on
+      ansible.builtin.assert:
+        that:
+          - __molecule_services_result['result'] | rejectattr('disabled') | map(attribute='name') | sort == ['api-ssl', 'reverse-proxy', 'ssh', 'winbox']
+          - __molecule_services_result['result'] | rejectattr('name', 'equalto', 'reverse-proxy') | map(attribute='available-from') | unique == ['192.0.2.2/32']
+          - (__molecule_services_result['result'] | selectattr('name', 'equalto', 'api-ssl') | first)['tls-version'] == 'only-1.2'
+
+    - name: verify | Read SSH server
+      community.routeros.api_info:
+        path: ip ssh
+        hide_defaults: false
+      register: __molecule_ssh_result
+
+    - name: verify | Check SSH server
+      ansible.builtin.assert:
+        that:
+          - __molecule_ssh_result['result'][0]['strong-crypto']
+          - not __molecule_ssh_result['result'][0]['password-authentication']
+          - __molecule_ssh_result['result'][0]['host-key-type'] == 'ed25519'
+          - __molecule_ssh_result['result'][0]['ciphers'] == 'aes-gcm'
+          - not __molecule_ssh_result['result'][0]['forwarding-enabled']
+
+    - name: verify | Read UPnP
+      community.routeros.api_info:
+        path: ip upnp
+        hide_defaults: false
+      register: __molecule_upnp_result
+
+    - name: verify | Check UPnP is off
+      ansible.builtin.assert:
+        that:
+          - not __molecule_upnp_result['result'][0]['enabled']
+
+    - name: verify | Read web proxy
+      community.routeros.api_info:
+        path: ip proxy
+        hide_defaults: false
+      register: __molecule_proxy_result
+
+    - name: verify | Check web proxy is off
+      ansible.builtin.assert:
+        that:
+          - not __molecule_proxy_result['result'][0]['enabled']
+
+    - name: verify | Read SOCKS proxy
+      community.routeros.api_info:
+        path: ip socks
+        hide_defaults: false
+      register: __molecule_socks_result
+
+    - name: verify | Check SOCKS proxy is off
+      ansible.builtin.assert:
+        that:
+          - not __molecule_socks_result['result'][0]['enabled']
+
+    - name: verify | Read bandwidth server
+      community.routeros.api_info:
+        path: tool bandwidth-server
+        hide_defaults: false
+      register: __molecule_bandwidth_server_result
+
+    - name: verify | Check bandwidth server is off
+      ansible.builtin.assert:
+        that:
+          - not __molecule_bandwidth_server_result['result'][0]['enabled']
+
+    - name: verify | Read MAC ping
+      community.routeros.api_info:
+        path: tool mac-server ping
+        hide_defaults: false
+      register: __molecule_mac_ping_result
+
+    - name: verify | Check MAC ping is off
+      ansible.builtin.assert:
+        that:
+          - not __molecule_mac_ping_result['result'][0]['enabled']
+
+    - name: verify | Read IP Cloud
+      community.routeros.api_info:
+        path: ip cloud
+        hide_defaults: false
+      register: __molecule_ip_cloud_result
+
+    - name: verify | Check IP Cloud
+      ansible.builtin.assert:
+        that:
+          - __molecule_ip_cloud_result['result'][0]['ddns-enabled'] == 'auto'
+          - not __molecule_ip_cloud_result['result'][0]['update-time']
+
+    - name: verify | Read IPv4 settings
+      community.routeros.api_info:
+        path: ip settings
+        hide_defaults: false
+      register: __molecule_ip_settings_result
+
+    - name: verify | Check IPv4 settings
+      ansible.builtin.assert:
+        that:
+          - __molecule_ip_settings_result['result'][0]['ip-forward']
+          - __molecule_ip_settings_result['result'][0]['tcp-syncookies']
+          - not __molecule_ip_settings_result['result'][0]['send-redirects']
+          - not __molecule_ip_settings_result['result'][0]['accept-redirects']
+          - not __molecule_ip_settings_result['result'][0]['secure-redirects']
+          - not __molecule_ip_settings_result['result'][0]['accept-source-route']
+          - __molecule_ip_settings_result['result'][0]['rp-filter'] == 'strict'
+
+    - name: verify | Read IPv6 settings
+      community.routeros.api_info:
+        path: ipv6 settings
+        hide_defaults: false
+      register: __molecule_ipv6_settings_result
+
+    - name: verify | Check IPv6 is off
+      ansible.builtin.assert:
+        that:
+          - __molecule_ipv6_settings_result['result'][0]['disable-ipv6']
+
+    - name: verify | Read MAC Telnet
+      community.routeros.api_info:
+        path: tool mac-server
+        hide_defaults: false
+      register: __molecule_mac_telnet_result
+
+    - name: verify | Check MAC Telnet is off
+      ansible.builtin.assert:
+        that:
+          - __molecule_mac_telnet_result['result'][0]['allowed-interface-list'] == 'none'
+
+    - name: verify | Read MAC WinBox
+      community.routeros.api_info:
+        path: tool mac-server mac-winbox
+        hide_defaults: false
+      register: __molecule_mac_winbox_result
+
+    - name: verify | Check MAC WinBox only listens on MGMT
+      ansible.builtin.assert:
+        that:
+          - __molecule_mac_winbox_result['result'][0]['allowed-interface-list'] == 'MGMT'
+
+    - name: verify | Read neighbor discovery
+      community.routeros.api_info:
+        path: ip neighbor discovery-settings
+        hide_defaults: false
+      register: __molecule_neighbor_discovery_result
+
+    - name: verify | Check neighbor discovery
+      ansible.builtin.assert:
+        that:
+          - __molecule_neighbor_discovery_result['result'][0]['discover-interface-list'] == 'MGMT'
+          - __molecule_neighbor_discovery_result['result'][0]['protocol'] == 'cdp'
+
+    - name: verify | Read bridge hosts
+      community.routeros.api_info:
+        path: interface bridge host
+        hide_defaults: false
+      register: __molecule_bridge_hosts_result
+
+    - name: verify | Check only the bastion is a bridge host
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_hosts_result['result'] | map(attribute='mac-address') == ['02:00:00:00:00:10']
+
+    - name: verify | Read bridge filter
+      community.routeros.api_info:
+        path: interface bridge filter
+        hide_defaults: false
+      register: __molecule_bridge_filter_result
+
+    - name: verify | Check bridge filter
+      ansible.builtin.assert:
+        that:
+          - __molecule_bridge_filter_result['result'] | map(attribute='action') == ['accept', 'accept', 'drop', 'accept', 'drop']
+          - __molecule_bridge_filter_result['result'] | map(attribute='comment', default='') == ['Bastion', 'Other port', '', 'Bastion', '']
+
+    - name: verify | Read ARP entries
+      community.routeros.api_info:
+        path: ip arp
+        hide_defaults: false
+      register: __molecule_arp_result
+
+    - name: verify | Check only the bastion has an ARP entry
+      ansible.builtin.assert:
+        that:
+          - __molecule_arp_result['result'] | selectattr('interface', 'equalto', 'BR_MGMT') | map(attribute='address') == ['198.51.100.10']
+
+# eof

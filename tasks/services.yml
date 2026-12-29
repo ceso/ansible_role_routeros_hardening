@@ -1,0 +1,51 @@
+---
+# roles/ansible_role_routeros_hardening/tasks/services.yml
+
+# * An option that is not in an entry stays as it is on the device, e.g. the bootstrap certificate of api-ssl
+- name: services | Configure services
+  community.routeros.api_modify:
+    path: "ip service"
+    data: "{{ __routeros_hardening_insecure_services + __routeros_hardening_api_ssl_service + __routeros_hardening_other_services }}"
+
+- name: services | Configure SSH server
+  community.routeros.api_modify:
+    path: "ip ssh"
+    data:
+      - strong-crypto: true
+        password-authentication: false
+        host-key-type: "{{ __routeros_hardening_ssh_host_key_type }}"
+        ciphers: "{{ routeros_hardening_ssh_ciphers }}"
+        forwarding-enabled: "{{ routeros_hardening_ssh_forwarding_enabled }}"
+
+- name: services | Disable UPnP
+  community.routeros.api_modify:
+    path: "ip upnp"
+    data:
+      - enabled: false
+        allow-disable-external-interface: false
+        show-dummy-rule: false
+
+- name: services | Disable web proxy
+  community.routeros.api_modify:
+    path: "ip proxy"
+    data:
+      - enabled: false
+
+- name: services | Disable SOCKS proxy
+  community.routeros.api_modify:
+    path: "ip socks"
+    data:
+      - enabled: false
+
+- name: services | Disable bandwidth server
+  community.routeros.api_modify:
+    path: "tool bandwidth-server"
+    data:
+      - enabled: false
+
+- name: services | Configure IP Cloud
+  community.routeros.api_modify:
+    path: "ip cloud"
+    data: "{{ routeros_hardening_ip_cloud }}"
+
+# eof

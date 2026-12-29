@@ -1,0 +1,62 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/default/prepare.yml
+
+- name: Prepare
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api }}"
+  tasks:
+    - name: prepare | Create MGMT bridge
+      community.routeros.api_modify:
+        path: interface bridge
+        data:
+          - name: "BR_MGMT"
+            arp: "reply-only"
+
+    - name: prepare | Add MGMT port
+      community.routeros.api_modify:
+        path: interface bridge port
+        data:
+          - bridge: "BR_MGMT"
+            interface: "ether2"
+
+    - name: prepare | Create MGMT interface list
+      community.routeros.api_modify:
+        path: interface list
+        data:
+          - name: "MGMT"
+
+    # * The role must remove the first rule and leave the second one, of another port, as it is
+    - name: prepare | Create old bridge filter rules
+      community.routeros.api_modify:
+        path: interface bridge filter
+        data:
+          - chain: "input"
+            action: "accept"
+            in-interface: "ether2"
+            src-mac-address: "02:00:00:00:00:11/FF:FF:FF:FF:FF:FF"
+            comment: "Old host"
+          - chain: "input"
+            action: "accept"
+            in-interface: "ether1"
+            comment: "Other port"
+
+    - name: prepare | Create certificate
+      community.routeros.api:
+        path: certificate
+        add: "name=molecule common-name=molecule key-usage=key-cert-sign,tls-server"
+
+    - name: prepare | Sign certificate
+      community.routeros.api:
+        path: certificate
+        cmd: "sign .id=molecule"
+
+    - name: prepare | Use the certificate for the encrypted API
+      community.routeros.api_modify:
+        path: ip service
+        data:
+          - name: "api-ssl"
+            certificate: "molecule"
+
+# eof

@@ -1,0 +1,13 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/ipv6/converge.yml
+
+- name: Converge
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api_crt }}"
+  roles:
+    - role: ansible_role_routeros_hardening
+      routeros_hardening_configure_ipv6: true
+
+# eof

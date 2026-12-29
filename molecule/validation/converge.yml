@@ -1,0 +1,490 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/validation/converge.yml
+
+- name: Converge
+  hosts: routeros
+  gather_facts: false
+  tasks:
+    - name: converge | Accept valid input
+      ansible.builtin.include_role:
+        name: ansible_role_routeros_hardening
+        tasks_from: variables.yml
+
+    - name: converge | Refuse allowed addresses of everyone
+      block:
+        - name: converge | Validate allowed addresses of everyone
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_allowed_addresses: "0.0.0.0/0"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_allowed_addresses must be comma-separated IP prefixes, e.g. 192.168.88.10/32, and not everyone (/0).'
+
+    - name: converge | Refuse an insecure service
+      block:
+        - name: converge | Validate an insecure service
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_services:
+              - name: "telnet"
+                port: 22
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "api-ssl"
+                port: 8729
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "ssh"
+                port: 22
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "winbox"
+                port: 8291
+                disabled: false
+                available-from: "192.0.2.2/32"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('value of name must be one of: api-ssl, ssh, winbox, got: telnet')
+
+    - name: converge | Refuse a service without port
+      block:
+        - name: converge | Validate a service without port
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_services:
+              - name: "ssh"
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "api-ssl"
+                port: 8729
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "winbox"
+                port: 8291
+                disabled: false
+                available-from: "192.0.2.2/32"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('missing required arguments: port found in routeros_hardening_services')
+
+    - name: converge | Refuse api-ssl turned off
+      block:
+        - name: converge | Validate api-ssl turned off
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_services:
+              - name: "api-ssl"
+                port: 8729
+                disabled: true
+                available-from: "192.0.2.2/32"
+              - name: "ssh"
+                port: 22
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "winbox"
+                port: 8291
+                disabled: false
+                available-from: "192.0.2.2/32"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'routeros_hardening_services api-ssl must be on, Ansible connects through it.'
+
+    - name: converge | Refuse a weak SSH cipher
+      block:
+        - name: converge | Validate a weak SSH cipher
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_ssh_ciphers: "3des-cbc"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('value of routeros_hardening_ssh_ciphers must be one of: aes-ctr, aes-gcm, got: 3des-cbc')
+
+    - name: converge | Refuse unknown SSH forwarding
+      block:
+        - name: converge | Validate unknown SSH forwarding
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_ssh_forwarding_enabled: "yes"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('value of routeros_hardening_ssh_forwarding_enabled must be one of: both, local, remote, no, got: yes')
+
+    - name: converge | Refuse no IP Cloud entry
+      block:
+        - name: converge | Validate no IP Cloud entry
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_ip_cloud: []
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_ip_cloud must be a list with one entry.'
+
+    - name: converge | Refuse unknown IP Cloud DDNS
+      block:
+        - name: converge | Validate unknown IP Cloud DDNS
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_ip_cloud:
+              - ddns-enabled: "no"
+                ddns-update-interval: "none"
+                update-time: false
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('value of ddns-enabled must be one of: yes, auto, got: no')
+
+    - name: converge | Refuse a wrong IP Cloud DDNS update interval
+      block:
+        - name: converge | Validate a wrong IP Cloud DDNS update interval
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_ip_cloud:
+              - ddns-enabled: "auto"
+                ddns-update-interval: "30"
+                update-time: false
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_ip_cloud needs ddns-update-interval none or a number with s, m, h or d, e.g. 30m.'
+
+    - name: converge | Refuse a wrong IP Cloud time update
+      block:
+        - name: converge | Validate a wrong IP Cloud time update
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_ip_cloud:
+              - ddns-enabled: "auto"
+                ddns-update-interval: "none"
+                update-time: "never"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['argument_errors'][0] is search("argument 'update-time' is of type str")
+
+    - name: converge | Refuse unknown Back To Home
+      block:
+        - name: converge | Validate unknown Back To Home
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_ip_cloud:
+              - ddns-enabled: "auto"
+                ddns-update-interval: "none"
+                update-time: false
+                back-to-home-vpn: "disabled"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('value of back-to-home-vpn must be one of: enabled, revoked-and-disabled, got: disabled')
+
+    - name: converge | Refuse an unknown neighbor discovery mode
+      block:
+        - name: converge | Validate an unknown neighbor discovery mode
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+          vars:
+            routeros_hardening_neighbor_discovery_mode: "off"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - >-
+                ansible_failed_result['argument_errors'][0]
+                is search('value of routeros_hardening_neighbor_discovery_mode must be one of: rx-only, tx-only, tx-and-rx')
+
+    - name: converge | Refuse no MGMT port
+      block:
+        - name: converge | Validate no MGMT port
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_port: ""
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_mgmt_port must be set.'
+
+    - name: converge | Refuse an empty MGMT list
+      block:
+        - name: converge | Validate an empty MGMT list
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_arp: []
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_mgmt_bridge_hosts, mgmt_arp, mgmt_filter_input and mgmt_filter_output must not be empty.'
+
+    - name: converge | Refuse a wrong MGMT ARP address
+      block:
+        - name: converge | Validate a wrong MGMT ARP address
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_arp:
+              - comment: "Bastion"
+                address: "198.51.100.300"
+                mac-address: "02:00:00:00:00:10"
+                interface: "BR_MGMT"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'Each routeros_hardening_mgmt_arp entry needs comment, mac-address in upper case and an IPv4 address.'
+
+    - name: converge | Refuse a MAC without mask in the MGMT filter on input
+      block:
+        - name: converge | Validate a MAC without mask in the MGMT filter on input
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_filter_input:
+              - comment: "Bastion"
+                chain: "input"
+                action: "accept"
+                in-interface: "ether2"
+                src-mac-address: "02:00:00:00:00:10"
+              - chain: "input"
+                action: "drop"
+                in-interface: "ether2"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'Each routeros_hardening_mgmt_filter_input rule needs action, and src-mac-address in upper case with its mask when it has one.'
+
+    - name: converge | Refuse a MAC without mask in the MGMT filter on output
+      block:
+        - name: converge | Validate a MAC without mask in the MGMT filter on output
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_filter_output:
+              - comment: "Bastion"
+                chain: "output"
+                action: "accept"
+                out-interface: "ether2"
+                dst-mac-address: "02:00:00:00:00:10"
+              - chain: "output"
+                action: "drop"
+                out-interface: "ether2"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'Each routeros_hardening_mgmt_filter_output rule needs action, and dst-mac-address in upper case with its mask when it has one.'
+
+    - name: converge | Refuse a MGMT filter without a last drop rule
+      block:
+        - name: converge | Validate a MGMT filter without a last drop rule
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_filter_input:
+              - comment: "Bastion"
+                chain: "input"
+                action: "accept"
+                in-interface: "ether2"
+                src-mac-address: "02:00:00:00:00:10/FF:FF:FF:FF:FF:FF"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_mgmt_filter_input and routeros_hardening_mgmt_filter_output must end with a drop rule.'
+
+    - name: converge | Refuse a MGMT host without comment
+      block:
+        - name: converge | Validate a MGMT host without comment
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_bridge_hosts:
+              - comment: ""
+                mac-address: "02:00:00:00:00:10"
+                bridge: "BR_MGMT"
+                interface: "ether2"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'Each routeros_hardening_mgmt_bridge_hosts entry needs comment and mac-address in upper case.'
+
+    - name: converge | Refuse a MGMT host missing in the other lists
+      block:
+        - name: converge | Validate a MGMT host missing in the other lists
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_mgmt_bridge_hosts:
+              - comment: "Bastion"
+                mac-address: "02:00:00:00:00:11"
+                bridge: "BR_MGMT"
+                interface: "ether2"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['results'][0]['msg'] == 'Each routeros_hardening_mgmt_bridge_hosts entry needs its mac-address in mgmt_arp and its comment in mgmt_filter_input and mgmt_filter_output.'
+
+    - name: converge | Refuse a missing service
+      block:
+        - name: converge | Validate a missing service
+          ansible.builtin.include_role:
+            name: ansible_role_routeros_hardening
+            tasks_from: variables.yml
+          vars:
+            routeros_hardening_services:
+              - name: "api-ssl"
+                port: 8729
+                disabled: false
+                available-from: "192.0.2.2/32"
+              - name: "ssh"
+                port: 22
+                disabled: false
+                available-from: "192.0.2.2/32"
+
+        - name: converge | Fail when the input was accepted
+          ansible.builtin.fail:
+            msg: The input was accepted.
+      rescue:
+        - name: converge | Check the error message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result['msg'] == 'routeros_hardening_services must have api-ssl, ssh and winbox, each with disabled true or false.'
+
+# eof

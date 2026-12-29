@@ -1,0 +1,21 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/mac_ping/verify.yml
+
+- name: Verify
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api_crt }}"
+  tasks:
+    - name: verify | Read MAC ping
+      community.routeros.api_info:
+        path: tool mac-server ping
+        hide_defaults: false
+      register: __molecule_mac_ping_result
+
+    - name: verify | Check MAC ping is on
+      ansible.builtin.assert:
+        that:
+          - __molecule_mac_ping_result['result'][0]['enabled']
+
+# eof

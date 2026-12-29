@@ -1,0 +1,84 @@
+---
+# roles/ansible_role_routeros_hardening/tasks/layer2.yml
+
+- name: layer2 | Disable MAC Telnet
+  community.routeros.api_modify:
+    path: "tool mac-server"
+    data:
+      - allowed-interface-list: "none"
+
+- name: layer2 | Configure MAC WinBox
+  community.routeros.api_modify:
+    path: "tool mac-server mac-winbox"
+    data:
+      - allowed-interface-list: "{{ __routeros_hardening_mgmt_iface_list }}"
+
+- name: layer2 | Configure MAC ping
+  community.routeros.api_modify:
+    path: "tool mac-server ping"
+    data:
+      - enabled: "{{ routeros_hardening_configure_mac_ping | bool }}"
+
+# * community.routeros has no lldp-med setting: the bootstrap role turns it off
+- name: layer2 | Configure neighbor discovery
+  community.routeros.api_modify:
+    path: "ip neighbor discovery-settings"
+    data:
+      - discover-interface-list: "{{ __routeros_hardening_mgmt_iface_list }}"
+        mode: "{{ routeros_hardening_neighbor_discovery_mode }}"
+        protocol: "{{ routeros_hardening_neighbor_discovery_protocol }}"
+        discover-interval: "{{ routeros_hardening_neighbor_discovery_discover_interval }}"
+        lldp-mac-phy-config: "{{ routeros_hardening_neighbor_discovery_lldp_mac_phy_config }}"
+        lldp-max-frame-size: "{{ routeros_hardening_neighbor_discovery_lldp_max_frame_size }}"
+        lldp-med-net-policy-vlan: "{{ routeros_hardening_neighbor_discovery_lldp_med_net_policy_vlan }}"
+        lldp-vlan-info: "{{ routeros_hardening_neighbor_discovery_lldp_vlan_info }}"
+
+# * restrict limits every change to MGMT, the LocalOOB entries are left as they are
+# * Changing the MAC of the bastion cuts a connection over MGMT mid-run, leaving only LocalOOB
+- name: layer2 | Configure MGMT bridge hosts
+  community.routeros.api_modify:
+    path: "interface bridge host"
+    data: "{{ routeros_hardening_mgmt_bridge_hosts }}"
+    handle_absent_entries: remove
+    handle_entries_content: remove_as_much_as_possible
+    restrict:
+      - field: "interface"
+        values:
+          - "{{ routeros_hardening_mgmt_port }}"
+
+- name: layer2 | Configure MGMT bridge filter on input
+  community.routeros.api_modify:
+    path: "interface bridge filter"
+    data: "{{ routeros_hardening_mgmt_filter_input }}"
+    ensure_order: true
+    handle_absent_entries: remove
+    handle_entries_content: remove_as_much_as_possible
+    restrict:
+      - field: "in-interface"
+        values:
+          - "{{ routeros_hardening_mgmt_port }}"
+
+- name: layer2 | Configure MGMT bridge filter on output
+  community.routeros.api_modify:
+    path: "interface bridge filter"
+    data: "{{ routeros_hardening_mgmt_filter_output }}"
+    ensure_order: true
+    handle_absent_entries: remove
+    handle_entries_content: remove_as_much_as_possible
+    restrict:
+      - field: "out-interface"
+        values:
+          - "{{ routeros_hardening_mgmt_port }}"
+
+- name: layer2 | Configure MGMT ARP entries
+  community.routeros.api_modify:
+    path: "ip arp"
+    data: "{{ routeros_hardening_mgmt_arp }}"
+    handle_absent_entries: remove
+    handle_entries_content: remove_as_much_as_possible
+    restrict:
+      - field: "interface"
+        values:
+          - "{{ __routeros_hardening_mgmt_bridge_name }}"
+
+# eof

@@ -1,0 +1,32 @@
+---
+# roles/ansible_role_routeros_hardening/tasks/main.yml
+
+- name: main | Include variables configuration
+  ansible.builtin.include_tasks:
+    file: variables.yml
+    apply:
+      tags: [hardening, always]
+  tags: [hardening, always]
+
+- name: main | Include services configuration
+  ansible.builtin.include_tasks:
+    file: services.yml
+    apply:
+      tags: [hardening, services]
+  tags: [hardening, services]
+
+- name: main | Include IP settings configuration
+  ansible.builtin.include_tasks:
+    file: ip_settings.yml
+    apply:
+      tags: [hardening, ip_settings]
+  tags: [hardening, ip_settings]
+
+- name: main | Include layer 2 configuration
+  ansible.builtin.include_tasks:
+    file: layer2.yml
+    apply:
+      tags: [hardening, layer2]
+  tags: [hardening, layer2]
+
+# eof

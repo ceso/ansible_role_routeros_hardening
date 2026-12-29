@@ -1,0 +1,84 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/default/molecule.yml
+
+# * Every other scenario but validation links to this file
+driver:
+  name: default
+
+platforms:
+  - name: routeros
+
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
+  playbooks:
+    create: ../default/create.yml
+    destroy: ../default/destroy.yml
+    prepare: ../default/prepare.yml
+  inventory:
+    host_vars:
+      routeros:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        # * Login of a new RouterOS, only reachable from this machine; api-ssl works without a certificate
+        routeros_api:
+          hostname: "127.0.0.1"
+          port: 8729
+          username: "admin"
+          password: ""
+          tls: true
+          force_no_cert: true
+          timeout: 60
+        # * The login after prepare.yml: without a certificate about one login in 150 fails (bad record mac)
+        routeros_api_crt:
+          hostname: "127.0.0.1"
+          port: 8729
+          username: "admin"
+          password: ""
+          tls: true
+          validate_certs: false
+          timeout: 60
+        # * ether1 is the login port, ether2 the MGMT port
+        routeros_hardening_allowed_addresses: "192.0.2.2/32"
+        routeros_hardening_mgmt_port: "ether2"
+        routeros_hardening_mgmt_bridge_hosts:
+          - comment: "Bastion"
+            mac-address: "02:00:00:00:00:10"
+            bridge: "BR_MGMT"
+            interface: "ether2"
+        routeros_hardening_mgmt_arp:
+          - comment: "Bastion"
+            address: "198.51.100.10"
+            mac-address: "02:00:00:00:00:10"
+            interface: "BR_MGMT"
+        routeros_hardening_mgmt_filter_input:
+          - comment: "Bastion"
+            chain: "input"
+            action: "accept"
+            in-interface: "ether2"
+            src-mac-address: "02:00:00:00:00:10/FF:FF:FF:FF:FF:FF"
+          - chain: "input"
+            action: "drop"
+            in-interface: "ether2"
+        routeros_hardening_mgmt_filter_output:
+          - comment: "Bastion"
+            chain: "output"
+            action: "accept"
+            out-interface: "ether2"
+            dst-mac-address: "02:00:00:00:00:10/FF:FF:FF:FF:FF:FF"
+          - chain: "output"
+            action: "drop"
+            out-interface: "ether2"
+
+scenario:
+  test_sequence:
+    - destroy
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy
+
+# eof

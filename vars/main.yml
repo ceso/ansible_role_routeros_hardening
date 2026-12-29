@@ -1,0 +1,39 @@
+---
+# roles/ansible_role_routeros_hardening/vars/main.yml
+
+# Algorithms
+__routeros_hardening_ssh_host_key_type: "ed25519"
+__routeros_hardening_tls_version: "only-1.2"
+
+# Services
+# * Always off
+__routeros_hardening_insecure_services:
+  - name: "api"
+    port: 8728
+    disabled: true
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+  - name: "ftp"
+    port: 21
+    disabled: true
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+  - name: "telnet"
+    port: 23
+    disabled: true
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+  - name: "www"
+    port: 80
+    disabled: true
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+  - name: "www-ssl"
+    port: 443
+    disabled: true
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+
+__routeros_hardening_api_ssl_service: "{{ routeros_hardening_services | selectattr('name', 'equalto', 'api-ssl') | map('combine', {'tls-version': __routeros_hardening_tls_version}) | list }}"
+__routeros_hardening_other_services: "{{ routeros_hardening_services | rejectattr('name', 'equalto', 'api-ssl') | list }}"
+
+# MGMT
+__routeros_hardening_mgmt_iface_list: "MGMT"
+__routeros_hardening_mgmt_bridge_name: "BR_MGMT"
+
+# eof

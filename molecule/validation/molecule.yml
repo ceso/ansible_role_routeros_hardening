@@ -1,0 +1,55 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/validation/molecule.yml
+
+# * Only runs the validations of the role, which need no RouterOS
+driver:
+  name: default
+
+platforms:
+  - name: routeros
+
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: "${MOLECULE_PROJECT_DIRECTORY}/.."
+  inventory:
+    host_vars:
+      routeros:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        routeros_hardening_allowed_addresses: "192.0.2.2/32"
+        routeros_hardening_mgmt_port: "ether2"
+        routeros_hardening_mgmt_bridge_hosts:
+          - comment: "Bastion"
+            mac-address: "02:00:00:00:00:10"
+            bridge: "BR_MGMT"
+            interface: "ether2"
+        routeros_hardening_mgmt_arp:
+          - comment: "Bastion"
+            address: "198.51.100.10"
+            mac-address: "02:00:00:00:00:10"
+            interface: "BR_MGMT"
+        routeros_hardening_mgmt_filter_input:
+          - comment: "Bastion"
+            chain: "input"
+            action: "accept"
+            in-interface: "ether2"
+            src-mac-address: "02:00:00:00:00:10/FF:FF:FF:FF:FF:FF"
+          - chain: "input"
+            action: "drop"
+            in-interface: "ether2"
+        routeros_hardening_mgmt_filter_output:
+          - comment: "Bastion"
+            chain: "output"
+            action: "accept"
+            out-interface: "ether2"
+            dst-mac-address: "02:00:00:00:00:10/FF:FF:FF:FF:FF:FF"
+          - chain: "output"
+            action: "drop"
+            out-interface: "ether2"
+
+scenario:
+  test_sequence:
+    - converge
+
+# eof

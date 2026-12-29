@@ -1,0 +1,25 @@
+---
+# roles/ansible_role_routeros_hardening/tasks/ip_settings.yml
+
+- name: ip_settings | Configure IPv4 settings
+  community.routeros.api_modify:
+    path: "ip settings"
+    data:
+      - ip-forward: true
+        tcp-syncookies: true
+        icmp-rate-limit: 10
+        send-redirects: false
+        accept-redirects: false
+        secure-redirects: false
+        accept-source-route: false
+        rp-filter: "strict"
+
+- name: ip_settings | Configure IPv6 settings
+  community.routeros.api_modify:
+    path: "ipv6 settings"
+    data:
+      - disable-ipv6: "{{ not routeros_hardening_configure_ipv6 | bool }}"
+        accept-redirects: false
+        accept-router-advertisements: "no"
+
+# eof

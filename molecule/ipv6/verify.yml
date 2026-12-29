@@ -1,0 +1,23 @@
+---
+# roles/ansible_role_routeros_hardening/molecule/ipv6/verify.yml
+
+- name: Verify
+  hosts: routeros
+  gather_facts: false
+  module_defaults:
+    group/community.routeros.api: "{{ routeros_api_crt }}"
+  tasks:
+    - name: verify | Read IPv6 settings
+      community.routeros.api_info:
+        path: ipv6 settings
+        hide_defaults: false
+      register: __molecule_ipv6_settings_result
+
+    - name: verify | Check IPv6 is on
+      ansible.builtin.assert:
+        that:
+          - not __molecule_ipv6_settings_result['result'][0]['disable-ipv6']
+          - not __molecule_ipv6_settings_result['result'][0]['accept-redirects']
+          - not __molecule_ipv6_settings_result['result'][0]['accept-router-advertisements']
+
+# eof

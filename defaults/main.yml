@@ -1,0 +1,90 @@
+---
+# roles/ansible_role_routeros_hardening/defaults/main.yml
+
+# Services
+# @var routeros_hardening_allowed_addresses:description: Comma-separated prefixes allowed to reach the services, required
+# @var routeros_hardening_allowed_addresses:example: $ "192.168.88.10/32,192.168.89.2/32"
+routeros_hardening_allowed_addresses: ""
+# @var routeros_hardening_services:description: >
+# RouterOS entries of `/ip service` for `api-ssl`, `ssh` and `winbox`, all three are required
+# `api`, `ftp`, `telnet`, `www` and `www-ssl` are always off
+# Each entry needs `name`, `port`, `disabled` and `available-from`; `certificate`, `max-sessions` and `vrf` are
+# optional
+# `api-ssl` keeps the port the device already listens on: Ansible connects through it
+# @end
+routeros_hardening_services:
+  - name: "api-ssl"
+    port: 8729
+    disabled: false
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+  - name: "ssh"
+    port: 22
+    disabled: false
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+  - name: "winbox"
+    port: 8291
+    disabled: false
+    available-from: "{{ routeros_hardening_allowed_addresses }}"
+
+# SSH
+# @var routeros_hardening_ssh_ciphers:description: SSH ciphers, `aes-gcm` or `aes-ctr`
+routeros_hardening_ssh_ciphers: "aes-gcm"
+# @var routeros_hardening_ssh_forwarding_enabled:description: SSH forwarding, `no`, `local`, `remote` or `both`
+routeros_hardening_ssh_forwarding_enabled: "no"
+
+# IP Cloud
+# @var routeros_hardening_ip_cloud:description: >
+# One entry of `/ip cloud`: `ddns-enabled` is `auto` or `yes`, `ddns-update-interval` is `none` or a time, e.g. `30m`
+# Add `back-to-home-vpn: "revoked-and-disabled"` on ARM, ARM64 and TILE devices, the others do not have it
+# @end
+routeros_hardening_ip_cloud:
+  - ddns-enabled: "auto"
+    ddns-update-interval: "none"
+    update-time: false
+
+# IP settings
+# @var routeros_hardening_configure_ipv6:description: Turn IPv6 on. Write its firewall rules first
+routeros_hardening_configure_ipv6: false
+
+# MAC server
+# @var routeros_hardening_configure_mac_ping:description: Answer MAC pings
+routeros_hardening_configure_mac_ping: false
+
+# Neighbor discovery
+# @var routeros_hardening_neighbor_discovery_mode:description: `tx-and-rx`, `tx-only` or `rx-only`
+routeros_hardening_neighbor_discovery_mode: "tx-and-rx"
+# @var routeros_hardening_neighbor_discovery_protocol:description: Comma-separated `cdp`, `lldp` and `mndp`
+routeros_hardening_neighbor_discovery_protocol: "cdp"
+# @var routeros_hardening_neighbor_discovery_discover_interval:description: Time between announcements
+routeros_hardening_neighbor_discovery_discover_interval: "30s"
+# @var routeros_hardening_neighbor_discovery_lldp_mac_phy_config:description: Announce MAC/PHY details over LLDP
+routeros_hardening_neighbor_discovery_lldp_mac_phy_config: false
+# @var routeros_hardening_neighbor_discovery_lldp_max_frame_size:description: Announce the maximum frame size over LLDP
+routeros_hardening_neighbor_discovery_lldp_max_frame_size: false
+# @var routeros_hardening_neighbor_discovery_lldp_med_net_policy_vlan:description: LLDP-MED network policy VLAN, a VLAN ID or `disabled`
+routeros_hardening_neighbor_discovery_lldp_med_net_policy_vlan: "disabled"
+# @var routeros_hardening_neighbor_discovery_lldp_vlan_info:description: Announce VLANs over LLDP
+routeros_hardening_neighbor_discovery_lldp_vlan_info: false
+
+# MGMT bridge
+# @var routeros_hardening_mgmt_port:description: Port in the bridge `BR_MGMT`, required
+routeros_hardening_mgmt_port: ""
+# @var routeros_hardening_mgmt_bridge_hosts:description: >
+# RouterOS entries of `/interface bridge host`, required
+# The same hosts, with the same `comment`, go in both filter lists and the ARP list
+# @end
+routeros_hardening_mgmt_bridge_hosts: []
+# @var routeros_hardening_mgmt_filter_input:description: >
+# RouterOS entries of `/interface bridge filter` for incoming traffic, required
+# Ends with a drop rule; a CDP accept rule before it lets the devices announce themselves
+# @end
+routeros_hardening_mgmt_filter_input: []
+# @var routeros_hardening_mgmt_filter_output:description: >
+# RouterOS entries of `/interface bridge filter` for outgoing traffic, required
+# Ends with a drop rule; a CDP accept rule before it lets the devices announce themselves
+# @end
+routeros_hardening_mgmt_filter_output: []
+# @var routeros_hardening_mgmt_arp:description: RouterOS entries of `/ip arp`, required
+routeros_hardening_mgmt_arp: []
+
+# eof

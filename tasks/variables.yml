@@ -1,0 +1,130 @@
+---
+# roles/ansible_role_routeros_hardening/tasks/variables.yml
+
+# Services
+- name: variables | Validate allowed addresses
+  ansible.builtin.assert:
+    that:
+      - routeros_hardening_allowed_addresses is match('^[0-9A-Fa-f]+[.:][0-9A-Fa-f.:]+/[1-9][0-9]*(,[0-9A-Fa-f]+[.:][0-9A-Fa-f.:]+/[1-9][0-9]*)*$')
+    fail_msg: routeros_hardening_allowed_addresses must be comma-separated IP prefixes, e.g. 192.168.88.10/32, and not everyone (/0).
+    quiet: true
+
+- name: variables | Validate that every service is set
+  ansible.builtin.assert:
+    that:
+      - "['api-ssl', 'ssh', 'winbox'] | difference(routeros_hardening_services | map(attribute='name')) | length == 0"
+    fail_msg: routeros_hardening_services must have api-ssl, ssh and winbox, each with disabled true or false.
+    quiet: true
+
+- name: variables | Validate service entries
+  ansible.builtin.assert:
+    that:
+      - item['available-from'] | length > 0
+    fail_msg: Each routeros_hardening_services entry needs available-from, empty means everyone.
+    quiet: true
+  loop: "{{ routeros_hardening_services }}"
+
+- name: variables | Validate API service
+  ansible.builtin.assert:
+    that:
+      - not (item['disabled'] | bool)
+    fail_msg: routeros_hardening_services api-ssl must be on, Ansible connects through it.
+    quiet: true
+  loop: "{{ routeros_hardening_services }}"
+  when: item['name'] == 'api-ssl'
+
+# IP Cloud
+- name: variables | Validate IP Cloud entry
+  ansible.builtin.assert:
+    that:
+      - routeros_hardening_ip_cloud | length == 1
+    fail_msg: routeros_hardening_ip_cloud must be a list with one entry.
+    quiet: true
+
+- name: variables | Validate IP Cloud DDNS update interval
+  ansible.builtin.assert:
+    that:
+      - routeros_hardening_ip_cloud[0]['ddns-update-interval'] is match('^(none|[0-9]+[smhd])$')
+    fail_msg: routeros_hardening_ip_cloud needs ddns-update-interval none or a number with s, m, h or d, e.g. 30m.
+    quiet: true
+
+# MGMT bridge
+- name: variables | Validate MGMT port
+  ansible.builtin.assert:
+    that:
+      - routeros_hardening_mgmt_port | length > 0
+    fail_msg: routeros_hardening_mgmt_port must be set.
+    quiet: true
+
+- name: variables | Validate MGMT lists
+  ansible.builtin.assert:
+    that:
+      - routeros_hardening_mgmt_bridge_hosts | length > 0
+      - routeros_hardening_mgmt_arp | length > 0
+      - routeros_hardening_mgmt_filter_input | length > 0
+      - routeros_hardening_mgmt_filter_output | length > 0
+    fail_msg: routeros_hardening_mgmt_bridge_hosts, mgmt_arp, mgmt_filter_input and mgmt_filter_output must not be empty.
+    quiet: true
+
+- name: variables | Validate MGMT ARP entries
+  ansible.builtin.assert:
+    that:
+      - item['comment'] is defined
+      - item['comment'] | length > 0
+      - item['mac-address'] is defined
+      - item['mac-address'] is match('^([0-9A-F]{2}:){5}[0-9A-F]{2}$')
+      - item['address'] is defined
+      - item['address'] is ansible.utils.ipv4_address
+    fail_msg: Each routeros_hardening_mgmt_arp entry needs comment, mac-address in upper case and an IPv4 address.
+    quiet: true
+  loop: "{{ routeros_hardening_mgmt_arp }}"
+
+- name: variables | Validate MGMT filter on input
+  ansible.builtin.assert:
+    that:
+      - item['action'] is defined
+      - item['src-mac-address'] | default('') is match('^([0-9A-F:]{17}/[0-9A-F:]{17})?$')
+    fail_msg: Each routeros_hardening_mgmt_filter_input rule needs action, and src-mac-address in upper case with its mask when it has one.
+    quiet: true
+  loop: "{{ routeros_hardening_mgmt_filter_input }}"
+
+- name: variables | Validate MGMT filter on output
+  ansible.builtin.assert:
+    that:
+      - item['action'] is defined
+      - item['dst-mac-address'] | default('') is match('^([0-9A-F:]{17}/[0-9A-F:]{17})?$')
+    fail_msg: Each routeros_hardening_mgmt_filter_output rule needs action, and dst-mac-address in upper case with its mask when it has one.
+    quiet: true
+  loop: "{{ routeros_hardening_mgmt_filter_output }}"
+
+- name: variables | Validate last MGMT filter rules
+  ansible.builtin.assert:
+    that:
+      - routeros_hardening_mgmt_filter_input[-1]['action'] == 'drop'
+      - routeros_hardening_mgmt_filter_output[-1]['action'] == 'drop'
+    fail_msg: routeros_hardening_mgmt_filter_input and routeros_hardening_mgmt_filter_output must end with a drop rule.
+    quiet: true
+
+- name: variables | Validate MGMT hosts
+  ansible.builtin.assert:
+    that:
+      - item['comment'] is defined
+      - item['comment'] | length > 0
+      - item['mac-address'] is defined
+      - item['mac-address'] is match('^([0-9A-F]{2}:){5}[0-9A-F]{2}$')
+    fail_msg: Each routeros_hardening_mgmt_bridge_hosts entry needs comment and mac-address in upper case.
+    quiet: true
+  loop: "{{ routeros_hardening_mgmt_bridge_hosts }}"
+
+# * A host missing from one of these lists is locked out, the bastion included
+- name: variables | Validate MGMT hosts in the other lists
+  ansible.builtin.assert:
+    that:
+      - item['mac-address'] in routeros_hardening_mgmt_arp | map(attribute='mac-address')
+      - item['comment'] in routeros_hardening_mgmt_filter_input | map(attribute='comment', default='')
+      - item['comment'] in routeros_hardening_mgmt_filter_output | map(attribute='comment', default='')
+    fail_msg: Each routeros_hardening_mgmt_bridge_hosts entry needs its mac-address in mgmt_arp and its comment in mgmt_filter_input and mgmt_filter_output.
+    quiet: true
+  loop: "{{ routeros_hardening_mgmt_bridge_hosts }}"
+
+# eof

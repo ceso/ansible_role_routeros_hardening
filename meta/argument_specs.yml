@@ -1,0 +1,108 @@
+---
+# roles/ansible_role_routeros_hardening/meta/argument_specs.yml
+
+argument_specs:
+  main:
+    short_description: Services, layer 2 and IP settings hardening for RouterOS devices
+    options:
+      routeros_hardening_allowed_addresses:
+        type: str
+      routeros_hardening_services:
+        type: list
+        elements: dict
+        options:
+          name:
+            type: str
+            required: true
+            choices:
+              - "api-ssl"
+              - "ssh"
+              - "winbox"
+          port:
+            type: int
+            required: true
+          disabled:
+            type: bool
+            required: true
+          available-from:
+            type: str
+            required: true
+          certificate:
+            type: str
+          max-sessions:
+            type: int
+          vrf:
+            type: str
+      routeros_hardening_ssh_ciphers:
+        type: str
+        choices:
+          - "aes-ctr"
+          - "aes-gcm"
+      routeros_hardening_ssh_forwarding_enabled:
+        type: str
+        choices:
+          - "both"
+          - "local"
+          - "remote"
+          - "no"
+      routeros_hardening_ip_cloud:
+        type: list
+        elements: dict
+        options:
+          ddns-enabled:
+            type: str
+            required: true
+            choices:
+              - "yes"
+              - "auto"
+          ddns-update-interval:
+            type: str
+            required: true
+          update-time:
+            type: bool
+            required: true
+          back-to-home-vpn:
+            type: str
+            choices:
+              - "enabled"
+              - "revoked-and-disabled"
+          vpn-prefer-relay-code:
+            type: str
+      routeros_hardening_configure_ipv6:
+        type: bool
+      routeros_hardening_configure_mac_ping:
+        type: bool
+      routeros_hardening_neighbor_discovery_mode:
+        type: str
+        choices:
+          - "rx-only"
+          - "tx-only"
+          - "tx-and-rx"
+      routeros_hardening_neighbor_discovery_protocol:
+        type: str
+      routeros_hardening_neighbor_discovery_discover_interval:
+        type: str
+      routeros_hardening_neighbor_discovery_lldp_mac_phy_config:
+        type: bool
+      routeros_hardening_neighbor_discovery_lldp_max_frame_size:
+        type: bool
+      routeros_hardening_neighbor_discovery_lldp_med_net_policy_vlan:
+        type: str
+      routeros_hardening_neighbor_discovery_lldp_vlan_info:
+        type: bool
+      routeros_hardening_mgmt_port:
+        type: str
+      routeros_hardening_mgmt_bridge_hosts:
+        type: list
+        elements: dict
+      routeros_hardening_mgmt_filter_input:
+        type: list
+        elements: dict
+      routeros_hardening_mgmt_filter_output:
+        type: list
+        elements: dict
+      routeros_hardening_mgmt_arp:
+        type: list
+        elements: dict
+
+# eof
