@@ -16,6 +16,7 @@ argument_specs:
             required: true
             choices:
               - "api-ssl"
+              - "reverse-proxy"
               - "ssh"
               - "winbox"
           port:
