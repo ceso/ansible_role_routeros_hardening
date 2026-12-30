@@ -54,7 +54,7 @@ routeros_hardening_configure_mac_ping: false
 # @var routeros_hardening_neighbor_discovery_mode:description: `tx-and-rx`, `tx-only` or `rx-only`
 routeros_hardening_neighbor_discovery_mode: "tx-and-rx"
 # @var routeros_hardening_neighbor_discovery_protocol:description: Comma-separated `cdp`, `lldp` and `mndp`
-routeros_hardening_neighbor_discovery_protocol: "cdp"
+routeros_hardening_neighbor_discovery_protocol: "mndp"
 # @var routeros_hardening_neighbor_discovery_discover_interval:description: Time between announcements
 routeros_hardening_neighbor_discovery_discover_interval: "30s"
 # @var routeros_hardening_neighbor_discovery_lldp_mac_phy_config:description: Announce MAC/PHY details over LLDP
@@ -76,12 +76,12 @@ routeros_hardening_mgmt_port: ""
 routeros_hardening_mgmt_bridge_hosts: []
 # @var routeros_hardening_mgmt_filter_input:description: >
 # RouterOS entries of `/interface bridge filter` for incoming traffic, required
-# Ends with a drop rule; a CDP accept rule before it lets the devices announce themselves
+# Ends with a drop rule; an MNDP accept rule before it lets the device see its neighbors
 # @end
 routeros_hardening_mgmt_filter_input: []
 # @var routeros_hardening_mgmt_filter_output:description: >
 # RouterOS entries of `/interface bridge filter` for outgoing traffic, required
-# Ends with a drop rule; a CDP accept rule before it lets the devices announce themselves
+# Ends with a drop rule; the announcements of the device itself do not need an accept rule
 # @end
 routeros_hardening_mgmt_filter_output: []
 # @var routeros_hardening_mgmt_arp:description: RouterOS entries of `/ip arp`, required

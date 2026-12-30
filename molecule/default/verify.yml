@@ -163,7 +163,7 @@
       ansible.builtin.assert:
         that:
           - __molecule_neighbor_discovery_result['result'][0]['discover-interface-list'] == 'MGMT'
-          - __molecule_neighbor_discovery_result['result'][0]['protocol'] == 'cdp'
+          - __molecule_neighbor_discovery_result['result'][0]['protocol'] == 'mndp'
 
     - name: verify | Read bridge hosts
       community.routeros.api_info:

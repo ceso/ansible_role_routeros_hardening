@@ -48,7 +48,7 @@ routeros_hardening_ip_cloud:
 | `routeros_hardening_configure_ipv6` | Turn IPv6 on | `false` |
 | `routeros_hardening_configure_mac_ping` | Answer MAC pings | `false` |
 | `routeros_hardening_neighbor_discovery_mode` | `tx-and-rx`, `tx-only` or `rx-only` | `"tx-and-rx"` |
-| `routeros_hardening_neighbor_discovery_protocol` | `cdp`, `lldp` and `mndp`, comma-separated | `"cdp"` |
+| `routeros_hardening_neighbor_discovery_protocol` | `cdp`, `lldp` and `mndp`, comma-separated | `"mndp"` |
 | `routeros_hardening_neighbor_discovery_discover_interval` | Time between announcements | `"30s"` |
 | `routeros_hardening_neighbor_discovery_lldp_mac_phy_config` | Announce MAC/PHY details | `false` |
 | `routeros_hardening_neighbor_discovery_lldp_max_frame_size` | Announce the maximum frame size | `false` |
